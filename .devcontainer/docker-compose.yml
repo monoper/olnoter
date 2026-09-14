@@ -1,0 +1,76 @@
+version: '3.8'
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: .devcontainer/Dockerfile
+    container_name: olnoter-dev-1
+    volumes:
+      - ..:/workspaces:cached
+      - /workspaces/node_modules
+      - /workspaces/backend/.venv
+    ports:
+      - "8000:8000"  # FastAPI
+      - "3000:3000"  # React dev server
+    environment:
+      - PYTHONUNBUFFERED=1
+      - NODE_ENV=development
+      - DATABASE_URL=postgresql://postgres:postgres@db/olnoter
+      - PGADMIN_DEFAULT_EMAIL=admin@example.com
+      - PGADMIN_DEFAULT_PASSWORD=admin
+    depends_on:
+      - db
+    networks:
+      - olnoter-network
+    stdin_open: true
+    tty: true
+
+  db:
+    build:
+      context: ..
+      dockerfile: .devcontainer/postgres.Dockerfile
+    container_name: olnoter-postgres-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: olnoter
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./postgresql.conf:/etc/postgresql/postgresql.conf:ro
+    ports:
+      - "5432:5432"
+    command:
+      - "postgres"
+      - "-c"
+      - "config_file=/etc/postgresql/postgresql.conf"
+    networks:
+      - olnoter-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: olnoter-pgadmin-1
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    ports:
+      - "5050:80"
+    depends_on:
+      - db
+    networks:
+      - olnoter-network
+    volumes:
+      - pgadmin_data:/var/lib/pgadmin
+
+volumes:
+  postgres_data:
+  pgadmin_data:
+
+networks:
+  olnoter-network:
+    driver: bridge

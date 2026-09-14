@@ -5,6 +5,18 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.14"
 dependencies = [
+    "alembic>=1.19.1",
+    "celery>=5.6.3",
     "fastapi[standard]>=0.141.1",
+    "ollama>=0.6.2",
+    "psycopg2-binary>=2.9.12",
+    "psycopg[binary]>=3.3.5",
+    "pydantic>=2.13.4",
+    "structlog>=26.1.0",
     "websockets>=17.0.1",
 ]
+
+[project.scripts]
+dev = "fastapi.cli:dev"
+[tool.fastapi]
+entrypoint = "backend.main:app"
