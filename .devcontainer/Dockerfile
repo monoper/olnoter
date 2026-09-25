@@ -1,47 +1,49 @@
-# Multi-stage Dockerfile for Python/React development environment
+# Multi-stage Dockerfile for Rust/React development environment
 FROM node:22-alpine AS node-builder
 
 WORKDIR /app/frontend
 COPY frontend/package*.json ./
 RUN npm ci
 
-# Main development image with both Python and Node.js
-FROM python:3.14-slim
+# Main development image with Rust and Node.js
+FROM rust:latest
 
-# Install Node.js and npm
+# Install system dependencies and Node.js
 RUN apt-get update && apt-get install -y \
     curl \
     git \
     build-essential \
+    pkg-config \
+    libssl-dev \
     && curl -fsSL https://deb.nodesource.com/setup_22.x | bash - \
     && apt-get install -y nodejs \
     && rm -rf /var/lib/apt/lists/*
-RUN curl -LsSf https://astral.sh/uv/install.sh | sh
+
+# Install Rust development tools and verify installation
+RUN rustup component add rustfmt clippy && \
+    cargo install cargo-watch cargo-edit && \
+    rustup --version && \
+    cargo --version && \
+    rustc --version
+
+RUN cargo install sqlx_cli
 # Set working directory
 WORKDIR /workspaces
 
-# Copy Python project files
-COPY pyproject.toml pyproject.lock* ./
+# Copy Rust project files
 COPY backend ./backend
 
-# Install Python dependencies
-RUN pip install --no-cache-dir -e .
+# Build Rust dependencies (cache layer)
+WORKDIR /workspaces/backend
+RUN cargo build --release 2>/dev/null || true
+WORKDIR /workspaces
 
 # Copy Node.js dependencies from builder
 COPY --from=node-builder /app/frontend/node_modules ./frontend/node_modules
 COPY frontend ./frontend
 
-# Install additional development tools
-RUN pip install --no-cache-dir \
-    ipython \
-    pytest \
-    pytest-asyncio \
-    black \
-    ruff \
-    mypy
-
 # Set environment variables
-ENV PYTHONUNBUFFERED=1
+ENV RUST_BACKTRACE=1
 ENV NODE_ENV=development
 
 # Expose ports
