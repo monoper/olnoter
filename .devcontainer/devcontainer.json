@@ -30,15 +30,15 @@
   },
 
   // Forward ports from the container to your local machine
-  "forwardPorts": [8000, 3000, 5432, 5050],
+  "forwardPorts": [5173, 3000, 5432, 5050],
   "portsAttributes": {
-    "8000": {
-      "label": "FastAPI",
+    "5173": {
+      "label": "Frontend",
       "onAutoForward": "notify"
     },
     "3000": {
-      "label": "React Dev Server",
-      "onAutoForward": "notify"
+      "label": "Backend Server",
+      "onAutoForward": "silent"
     },
     "5432": {
       "label": "PostgreSQL",

@@ -5,14 +5,13 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 CREATE TABLE notes (
     id UUID PRIMARY KEY,
     title TEXT NOT NULL,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE note_chunks (
     id UUID PRIMARY KEY,
     note_id UUID NOT NULL REFERENCES notes(id) ON DELETE CASCADE,
-    chunk_index INT NOT NULL,                   -- Order of the chunk in the original doc
+    chunk_index INT NOT NULL CHECK (chunk_index >= 0),                   -- Order of the chunk in the original doc
     content TEXT NOT NULL,                      -- The actual text passed to the LLM
     content_hash VARCHAR(64) NOT NULL,          -- SHA-256 hash to skip redundant embedding updates
     
@@ -36,6 +35,8 @@ CREATE INDEX idx_chunks_fts ON note_chunks USING gin(fts_tokens);
 CREATE INDEX idx_chunks_embedding_hnsw 
 ON note_chunks USING hnsw (embedding vector_cosine_ops);
 
+CREATE INDEX idx_docs_bm25 
+ON note_chunks USING bm25(content) WITH (text_config='english');
 -- 3. Composite metadata filter index
 -- Crucial if you scope searches down by document or tenant before running vectors
 CREATE INDEX idx_chunks_doc_index ON note_chunks(note_id, chunk_index);
