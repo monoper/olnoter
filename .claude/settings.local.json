@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rm /Users/willharper/dev/olnoter/.devcontainer/compose.yml)"
+    ],
+    "additionalDirectories": [
+      "/Users/willharper/dev/olnoter/.devcontainer"
+    ]
+  }
+}

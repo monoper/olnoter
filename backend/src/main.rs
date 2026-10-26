@@ -1,6 +1,7 @@
 use axum::Json;
 use axum::extract::connect_info::ConnectInfo;
 use axum::extract::{FromRef, Path, Query};
+use axum::http::{HeaderValue, Method};
 use axum::routing::{get, post};
 use axum::{
     Router,
@@ -28,6 +29,7 @@ use tokio::{
     net::TcpListener,
     time::{Duration, interval},
 };
+use tower_http::cors::CorsLayer;
 use tracing::{error, info};
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 use utoipa::{IntoParams, OpenApi, ToSchema};
@@ -88,11 +90,10 @@ struct UnprocessedNote {
     content: String,
 }
 
-
 #[derive(Clone)]
 struct AppState {
     db_pool: PgPool,
-    ollama: Ollama
+    ollama: Ollama,
 }
 
 impl FromRef<AppState> for PgPool {
@@ -178,6 +179,11 @@ async fn main() -> Result<(), Error> {
         .with(tracing_subscriber::fmt::layer())
         .init();
 
+    let cors = CorsLayer::new()
+        .allow_origin("http://localhost:5173".parse::<HeaderValue>().unwrap())
+        .allow_methods([Method::GET, Method::POST, Method::PUT, Method::DELETE])
+        .allow_headers(tower_http::cors::Any);
+
     let db_connection_str = std::env::var("DATABASE_URL")
         .unwrap_or_else(|_| "postgres://postgres:password@localhost".to_string());
 
@@ -196,7 +202,7 @@ async fn main() -> Result<(), Error> {
 
     let app_state = AppState {
         db_pool: pool.clone(),
-        ollama: ollama
+        ollama: ollama,
     };
 
     //Needs to be updated to handle failure
@@ -209,7 +215,8 @@ async fn main() -> Result<(), Error> {
         .route("/notes", get(get_documents))
         .route("/notes", post(create_document))
         .route("/notes/search", get(search_documents))
-        .with_state(app_state);
+        .with_state(app_state)
+        .layer(cors);
 
     let listener = TcpListener::bind("0.0.0.0:3000").await.unwrap();
     tracing::debug!("listening on {}", listener.local_addr().unwrap());
@@ -255,7 +262,7 @@ struct SearchResult {
     id: Uuid,
     content: String,
     #[schema(value_type = String)]
-    rrf_score: Option<BigDecimal>
+    rrf_score: Option<BigDecimal>,
 }
 
 #[utoipa::path(
@@ -318,14 +325,14 @@ async fn search_documents(
         match search_results {
             Ok(r) => {
                 return Ok(Json(r));
-            },
+            }
             Err(e) => {
                 error!("{:?}", e);
                 return Ok(Json(Vec::new()));
             }
         }
     }
-        Ok(Json(Vec::new()))
+    Ok(Json(Vec::new()))
 }
 
 //Map to actual document
