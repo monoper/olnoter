@@ -7,19 +7,19 @@ import { NavMenu } from "./components/app-menubar";
 export const App = () => {
   return (
     <>
-    <SidebarProvider>
-      <AppSidebar />
-      <main className="flex flex-col h-screen w-full overflow-hidden">
-    <div className="shrink-0">
-      <NavMenu />
-    </div>
-      <div className="flex-1 min-h-0 p-4">
-        <Outlet />
-      </div>
-      </main>
-    </SidebarProvider>
+      <SidebarProvider>
+        <AppSidebar />
+        <main className="flex flex-col h-screen w-full overflow-hidden">
+          <div className="shrink-0">
+            <NavMenu />
+          </div>
+          <div className="flex-1 min-h-0 overflow-hidden bg-gray-50 flex flex-col">
+            <Outlet />
+          </div>
+        </main>
+      </SidebarProvider>
     </>
-  )
-}
+  );
+};
 
 export default App;

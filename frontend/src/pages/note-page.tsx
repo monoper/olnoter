@@ -5,7 +5,7 @@ import "./note-page.css";
 import { useCallback, useState } from "react";
 import { debounce } from "lodash-es";
 import { useParams } from "react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Api, type GetNoteResult } from "@/api/Api";
 import { GenericError } from "@/components/generic-error";
 
@@ -16,6 +16,7 @@ export const NotePage = () => {
     return <GenericError />;
   }
 
+  const queryClient = useQueryClient();
   const query = useQuery({
     queryKey: ["documents", noteId],
     queryFn: async () => {
@@ -23,6 +24,22 @@ export const NotePage = () => {
       const document = (await api.notes.getDocument(noteId!)).data;
 
       return document.chunks.map((c) => c.content).join("");
+    },
+  });
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: async (newPost: { title: string; body: string }) => {
+      const response = await fetch("/api/posts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(newPost),
+      });
+      if (!response.ok) throw new Error("Failed to create post");
+      return response.json();
+    },
+    onSuccess: () => {
+      // Invalidate and refetch queries to update the UI
+      queryClient.invalidateQueries({ queryKey: ["posts"] });
     },
   });
 
@@ -51,7 +68,8 @@ const Tiptap = ({ note }: TipTapProps) => {
     contentType: "markdown",
     editorProps: {
       attributes: {
-        class: "prose max-w-none focus:outline-none h-full overflow-y-auto p-8",
+        class:
+          "prose max-w-none focus:outline-none h-full overflow-y-auto px-6 py-8",
       },
     },
     onUpdate: ({ editor }) => {
@@ -61,8 +79,8 @@ const Tiptap = ({ note }: TipTapProps) => {
   });
 
   return (
-    <div className="h-full bg-white border rounded-lg">
-      <EditorContent editor={editor} />
+    <div className="flex flex-col h-dvh w-full overflow-hidden bg-white">
+      <EditorContent editor={editor} className="flex-1 min-h-0 h-full" />
     </div>
   );
 };
