@@ -43,6 +43,11 @@ export interface SearchResult {
   rrf_score: string;
 }
 
+export interface UpdateNote {
+  content: string;
+  title: string;
+}
+
 export type QueryParamsType = Record<string | number, any>;
 export type ResponseFormat = keyof Omit<Body, "body" | "bodyUsed">;
 
@@ -312,10 +317,10 @@ export class Api<
     /**
      * No description
      *
-     * @name GetDocuments
+     * @name GetNotes
      * @request GET:/notes
      */
-    getDocuments: (params: RequestParams = {}) =>
+    getNotes: (params: RequestParams = {}) =>
       this.request<NoteListEntry[], any>({
         path: `/notes`,
         method: "GET",
@@ -326,10 +331,10 @@ export class Api<
     /**
      * No description
      *
-     * @name CreateDocument
+     * @name CreateNote
      * @request POST:/notes
      */
-    createDocument: (data: CreateNote, params: RequestParams = {}) =>
+    createNote: (data: CreateNote, params: RequestParams = {}) =>
       this.request<CreateNote, any>({
         path: `/notes`,
         method: "POST",
@@ -342,10 +347,23 @@ export class Api<
     /**
      * No description
      *
-     * @name SearchDocuments
+     * @name BulkImportNotes
+     * @request POST:/notes/import
+     */
+    bulkImportNotes: (params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/notes/import`,
+        method: "POST",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @name SearchNotes
      * @request GET:/notes/search
      */
-    searchDocuments: (
+    searchNotes: (
       query: {
         term: string;
         /** @format int64 */
@@ -364,14 +382,55 @@ export class Api<
     /**
      * No description
      *
-     * @name GetDocument
+     * @name GetNote
      * @request GET:/notes/{id}
      */
-    getDocument: (id: string, params: RequestParams = {}) =>
+    getNote: (id: string, params: RequestParams = {}) =>
       this.request<GetNoteResult, any>({
         path: `/notes/${id}`,
         method: "GET",
         format: "json",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @name UpdateNote
+     * @request PUT:/notes/{id}
+     */
+    updateNote: (id: string, data: UpdateNote, params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/notes/${id}`,
+        method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @name DeleteNote
+     * @request DELETE:/notes/{id}
+     */
+    deleteNote: (id: string, params: RequestParams = {}) =>
+      this.request<void, void>({
+        path: `/notes/${id}`,
+        method: "DELETE",
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @name ExportNote
+     * @request PUT:/notes/{id}/export
+     */
+    exportNote: (id: string, params: RequestParams = {}) =>
+      this.request<void, any>({
+        path: `/notes/${id}/export`,
+        method: "PUT",
         ...params,
       }),
   };

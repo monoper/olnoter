@@ -3,62 +3,101 @@ import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import "./note-page.css";
 import { useCallback, useState } from "react";
-import { debounce } from "lodash-es";
+import { debounce, first } from "lodash-es";
 import { useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Api, type GetNoteResult } from "@/api/Api";
+import { Api } from "@/api/Api";
 import { GenericError } from "@/components/generic-error";
+import { NoteDoneIcon } from "@hugeicons/core-free-icons";
 
 export const NotePage = () => {
   const { noteId } = useParams();
-
   if (!noteId) {
     return <GenericError />;
   }
 
   const queryClient = useQueryClient();
   const query = useQuery({
-    queryKey: ["documents", noteId],
+    queryKey: ["notes", noteId],
     queryFn: async () => {
       const api = new Api();
-      const document = (await api.notes.getDocument(noteId!)).data;
+      const note = (await api.notes.getNote(noteId!)).data;
 
-      return document.chunks.map((c) => c.content).join("");
+      return {
+        title: note.title,
+        content: note.chunks.map((c) => c.content).join(""),
+      };
     },
   });
 
   const { mutate, isPending } = useMutation({
     mutationFn: async (newPost: { title: string; body: string }) => {
-      const response = await fetch("/api/posts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(newPost),
+      const api = new Api();
+
+      const response = await api.notes.createNote({
+        title: newPost.title,
+        content: newPost.body,
       });
       if (!response.ok) throw new Error("Failed to create post");
       return response.json();
     },
     onSuccess: () => {
       // Invalidate and refetch queries to update the UI
-      queryClient.invalidateQueries({ queryKey: ["posts"] });
+      queryClient.invalidateQueries({ queryKey: ["notes"] });
     },
   });
 
-  if (!query.data) {
+  if (!query.isPending && (query.data == undefined || query.data === null)) {
     return <GenericError />;
   }
-
-  return <Tiptap note={query.data!} />;
+  console.log(query.data);
+  if (query.isPending) {
+    return <div>Loading</div>;
+  }
+  return (
+    <Tiptap
+      id={noteId}
+      title={query.data?.title ?? ""}
+      content={query.data!.content}
+    />
+  );
 };
 type TipTapProps = {
-  note: string;
+  title: string;
+  content: string;
+  id: string;
 };
-const Tiptap = ({ note }: TipTapProps) => {
-  const [savedContent, setSavedContent] = useState("");
+const Tiptap = ({ title, content, id }: TipTapProps) => {
+  const [savedContent, setSavedContent] = useState(content);
 
+  const queryClient = useQueryClient();
+
+  const { mutate, isPending } = useMutation({
+    mutationFn: async (newPost: { title: string; body: string }) => {
+      const api = new Api();
+
+      const response = await api.notes.updateNote(id, {
+        title: newPost.title,
+        content: newPost.body,
+      });
+      if (!response.ok) throw new Error("Failed to create post");
+      return response.json();
+    },
+    onSuccess: () => {
+      // Invalidate and refetch queries to update the UI
+      queryClient.invalidateQueries({ queryKey: ["notes"] });
+    },
+  });
   const debouncedSave = useCallback(
-    debounce((html) => {
-      setSavedContent(html);
-      console.log("Saved to state/API:", html);
+    debounce((markdown) => {
+      setSavedContent(markdown);
+
+      const firstLine = markdown.split("\n")[0];
+
+      mutate({
+        title: firstLine.length > 0 ? firstLine.replace("#", "").trim() : title,
+        body: markdown,
+      });
     }, 1000), // Waits for 1 second of no typing before running
     [],
   );
@@ -75,7 +114,7 @@ const Tiptap = ({ note }: TipTapProps) => {
     onUpdate: ({ editor }) => {
       debouncedSave(editor.getMarkdown());
     },
-    content: note,
+    content: savedContent,
   });
 
   return (

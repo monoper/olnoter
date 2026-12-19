@@ -48,7 +48,8 @@ pub async fn get_note(
     let note_chunks = sqlx::query_as!(
         GetNoteChunkResult,
         "SELECT id, chunk_index as index, content FROM note_chunks
-            where note_id = $1",
+            WHERE note_id = $1
+            ORDER BY chunk_index",
         id
     )
     .fetch_all(&pool)
@@ -62,3 +63,6 @@ pub async fn get_note(
 
     Ok(Json(note))
 }
+
+#[cfg(test)]
+mod tests;

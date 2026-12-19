@@ -1,8 +1,7 @@
-use axum::extract::FromRef;
+use axum::Json;
+use axum::extract::{FromRef, multipart};
 use axum::http::{HeaderValue, Method};
-use axum::routing::{get, post, put};
 use axum::{
-    Router,
     http::StatusCode,
     response::{IntoResponse, Response},
 };
@@ -10,24 +9,16 @@ use ollama_rs::Ollama;
 use ollama_rs::error::OllamaError;
 use sqlx::postgres::{PgPool, PgPoolOptions};
 use std::io::Error;
+use text_splitter::{ChunkCapacityError, ChunkConfigError};
 use thiserror::Error;
 use tokio::{net::TcpListener, time::Duration};
 use tower_http::cors::CorsLayer;
 use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt};
 use utoipa::OpenApi;
+use utoipa_axum::router::OpenApiRouter;
 use utoipa_swagger_ui::SwaggerUi;
+use zip::result::ZipError;
 
-use crate::AppError::IncomingUpdateError;
-use crate::api::create_note::__path_create_note;
-use crate::api::create_note::create_note;
-use crate::api::get_note::__path_get_note;
-use crate::api::get_note::get_note;
-use crate::api::get_notes::__path_get_notes;
-use crate::api::get_notes::get_notes;
-use crate::api::search_notes::__path_search_notes;
-use crate::api::search_notes::search_notes;
-use crate::api::update_note::__path_update_note;
-use crate::api::update_note::update_note;
 use crate::background_worker::embedding_worker;
 mod api;
 mod background_worker;
@@ -46,7 +37,6 @@ impl FromRef<AppState> for PgPool {
 }
 
 #[derive(OpenApi)]
-#[openapi(paths(get_note, create_note, get_notes, search_notes, update_note))]
 struct ApiDoc;
 
 #[tokio::main]
@@ -88,16 +78,17 @@ async fn main() -> Result<(), Error> {
         ollama: ollama,
     };
 
-    //Needs to be updated to handle failure
-    let _ = sqlx::migrate!("./migrations").run(&pool).await;
+    sqlx::migrate!("./migrations")
+        .run(&pool)
+        .await
+        .expect("Migration failed to execute.");
 
-    let app = Router::new()
-        .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", ApiDoc::openapi()))
-        .route("/notes/{id}", get(get_note))
-        .route("/notes/{id}", put(update_note))
-        .route("/notes", get(get_notes))
-        .route("/notes", post(create_note))
-        .route("/notes/search", get(search_notes))
+    let (router, api) = OpenApiRouter::with_openapi(ApiDoc::openapi())
+        .merge(api::note_routes())
+        .split_for_parts();
+
+    let app = router
+        .merge(SwaggerUi::new("/swagger-ui").url("/api-docs/openapi.json", api))
         .with_state(app_state)
         .layer(cors);
 
@@ -108,13 +99,31 @@ async fn main() -> Result<(), Error> {
 
 impl IntoResponse for AppError {
     fn into_response(self) -> Response {
-        let (status, _message) = match self {
-            AppError::DbError(msg) => (StatusCode::NOT_FOUND, msg),
-            IncomingUpdateError(_error) => todo!(),
-            AppError::ParsingFailed => todo!(),
-            AppError::OllamaEmbeddingGenerationError(_error) => todo!(),
+        let status = match &self {
+            AppError::DbError(sqlx::Error::RowNotFound) => StatusCode::NOT_FOUND,
+            AppError::DbError(sqlx::Error::PoolTimedOut) => StatusCode::SERVICE_UNAVAILABLE,
+            AppError::DbError(sqlx::Error::Database(e)) if e.is_unique_violation() => {
+                StatusCode::CONFLICT
+            }
+            AppError::DbError(_) => StatusCode::INTERNAL_SERVER_ERROR,
+            AppError::OllamaEmbeddingGenerationError(_error) => StatusCode::BAD_GATEWAY,
+            AppError::TextSplitterError(chunk_capacity_error) => StatusCode::BAD_REQUEST,
+            AppError::TextSplitterConfigError(chunk_config_error) => StatusCode::BAD_REQUEST,
+            AppError::TokenizerError(error) => StatusCode::INTERNAL_SERVER_ERROR,
+            AppError::MultipartError(multipart_error) => StatusCode::BAD_REQUEST,
+            AppError::ZipError(zip_error) => StatusCode::BAD_REQUEST,
+            AppError::IOError(error) => StatusCode::BAD_REQUEST,
         };
-        (status, "".to_string()).into_response()
+
+        if status.is_server_error() {
+            tracing::error!(error = ?self, "request failed");
+        }
+
+        (
+            status,
+            Json(serde_json::json!({ "error": self.to_string() })),
+        )
+            .into_response()
     }
 }
 
@@ -122,12 +131,20 @@ impl IntoResponse for AppError {
 pub enum AppError {
     #[error("Error with DB")]
     DbError(#[from] sqlx::Error),
-    #[error("Incoming note failed to deserialize!")]
-    IncomingUpdateError(#[from] serde_json::Error),
-    #[error("Failed to parse message text into String!")]
-    ParsingFailed,
     #[error("Failed to process content into embedding")]
     OllamaEmbeddingGenerationError(#[from] OllamaError),
+    #[error("Failed to process content into chunks")]
+    TextSplitterError(#[from] ChunkCapacityError),
+    #[error("Chunk configuration error: {0}")]
+    TextSplitterConfigError(#[from] ChunkConfigError),
+    #[error("Tokenizer error: {0}")]
+    TokenizerError(#[from] tokenizers::Error),
+    #[error("Multipart error: {0}")]
+    MultipartError(#[from] multipart::MultipartError),
+    #[error("ZipError error: {0}")]
+    ZipError(#[from] ZipError),
+    #[error("ZipError error: {0}")]
+    IOError(#[from] std::io::Error),
 }
 
 #[cfg(test)]

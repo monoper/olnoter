@@ -1,10 +1,11 @@
 import React from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
-import { Outlet } from "react-router";
+import { Outlet, useParams } from "react-router";
 import { NavMenu } from "./components/app-menubar";
 
 export const App = () => {
+  const { noteId } = useParams();
   return (
     <>
       <SidebarProvider>
@@ -14,7 +15,7 @@ export const App = () => {
             <NavMenu />
           </div>
           <div className="flex-1 min-h-0 overflow-hidden bg-gray-50 flex flex-col">
-            <Outlet />
+            <Outlet key={noteId} />
           </div>
         </main>
       </SidebarProvider>

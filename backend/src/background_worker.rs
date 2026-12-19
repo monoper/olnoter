@@ -12,15 +12,16 @@ use tracing::{error, info};
 struct UnprocessedNote {
     id: Uuid,
     content: String,
+    content_hash: String,
 }
 
 async fn process_embeddings(pool: &PgPool, ollama: &Ollama) -> Result<(), AppError> {
     let list = sqlx::query_as!(
-            UnprocessedNote,
-            "SELECT id, content FROM note_chunks where embedding is null FOR UPDATE SKIP LOCKED LIMIT 10"
-        )
-        .fetch_all(pool)
-        .await?;
+        UnprocessedNote,
+        "SELECT id, content, content_hash FROM note_chunks where embedding is null LIMIT 10"
+    )
+    .fetch_all(pool)
+    .await?;
 
     for unprocessed_note in list {
         let request = GenerateEmbeddingsRequest::new(
@@ -45,9 +46,11 @@ async fn process_embeddings(pool: &PgPool, ollama: &Ollama) -> Result<(), AppErr
             let update_result = sqlx::query!(
                 "UPDATE note_chunks
                         SET embedding = $1::vector
-                        WHERE id = $2",
+                        WHERE id = $2
+                        AND content_hash = $3",
                 v as _,
-                unprocessed_note.id
+                unprocessed_note.id,
+                unprocessed_note.content_hash
             )
             .execute(pool)
             .await;

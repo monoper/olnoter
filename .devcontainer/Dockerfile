@@ -22,6 +22,8 @@ RUN rustup component add rustfmt clippy && \
 RUN cargo install sqlx-cli
 # Set working directory
 WORKDIR /workspaces
+RUN curl -fsSL https://claude.ai/install.sh | bash && \
+    echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 
 # Copy Rust project files
 COPY backend ./backend

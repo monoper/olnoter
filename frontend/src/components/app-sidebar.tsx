@@ -17,10 +17,10 @@ export function AppSidebar() {
 
   // Queries
   const query = useQuery({
-    queryKey: ["documents"],
+    queryKey: ["notes"],
     queryFn: async () => {
       const api = new Api();
-      return (await api.notes.getDocuments()).data;
+      return (await api.notes.getNotes()).data;
     },
   });
   return (
@@ -33,8 +33,8 @@ export function AppSidebar() {
       <SidebarContent>
         {query.isFetched && query.data && (
           <SidebarGroup>
-            {query.data.map((e) => (
-              <SidebarMenuButton onClick={() => navigate(`/${e.id}`)}>
+            {query.data.map((e, i) => (
+              <SidebarMenuButton key={i} onClick={() => navigate(`/${e.id}`)}>
                 {e.title}
               </SidebarMenuButton>
             ))}

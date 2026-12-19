@@ -1,6 +1,10 @@
 use serde::{Deserialize, Serialize};
 use sha256::digest;
+use text_splitter::{ChunkConfig, TextSplitter};
+use tokenizers::Tokenizer;
 use uuid::Uuid;
+
+use crate::AppError;
 
 #[derive(Debug, Deserialize, Default)]
 pub struct Pagination {
@@ -9,44 +13,33 @@ pub struct Pagination {
 }
 
 #[derive(Serialize, Debug)]
-pub struct ContentChunks {
+pub struct ContentChunks<'a> {
     pub idx: usize,
     pub id: Uuid,
-    pub chunk: String,
+    pub chunk: &'a str,
     pub hash: String,
 }
 
-pub fn basic_text_chunk_splitter(content: &str, chunk_length: usize) -> Vec<ContentChunks> {
-    let mut chunks: Vec<ContentChunks> = Vec::new();
+pub fn chunk_content<'a>(
+    content: &'a str,
+    chunk_length: usize,
+) -> Result<Vec<ContentChunks<'a>>, AppError> {
+    let mut tokenizer = Tokenizer::from_pretrained("bert-base-cased", None)?;
+    tokenizer.with_truncation(None)?;
 
-    let length: usize = content.len();
-    let mut curr_pos: usize = 0;
-    let mut end: usize = if chunk_length > length {
-        length
-    } else {
-        chunk_length
-    };
+    let config = ChunkConfig::new(chunk_length).with_sizer(tokenizer);
+    let chunk_splitter = TextSplitter::new(config);
 
-    let mut idx = 0;
-
-    while curr_pos < length {
-        let chunk = content[curr_pos..end].to_string();
-        let hash = digest(&chunk);
-
-        chunks.push(ContentChunks {
+    let chunks = chunk_splitter
+        .chunks(content)
+        .enumerate()
+        .map(|(idx, chunk)| ContentChunks {
             idx: idx,
             id: Uuid::now_v7(),
-            chunk: chunk,
-            hash: hash,
-        });
-        curr_pos = end;
-        end = if length - curr_pos > chunk_length {
-            end + chunk_length
-        } else {
-            end + (length - curr_pos)
-        };
-        idx += 1;
-    }
+            chunk: &chunk,
+            hash: digest(chunk),
+        })
+        .collect();
 
-    chunks
+    Ok(chunks)
 }
