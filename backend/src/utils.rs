@@ -28,7 +28,9 @@ pub fn chunk_content<'a>(
     let mut tokenizer = Tokenizer::from_pretrained("bert-base-cased", None)?;
     tokenizer.with_truncation(None)?;
 
-    let config = ChunkConfig::new(chunk_length).with_sizer(tokenizer);
+    let config = ChunkConfig::new(chunk_length)
+        .with_sizer(tokenizer)
+        .with_trim(false);
     let chunk_splitter = TextSplitter::new(config);
 
     let chunks = chunk_splitter

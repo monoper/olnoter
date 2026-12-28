@@ -50,6 +50,7 @@ pub async fn search_notes(
         "WITH semantic_search AS (
             SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> $2) as rank
             FROM note_chunks
+            WHERE embedding IS NOT NULL
             ORDER BY embedding <=> $2
             LIMIT 50
         ),
