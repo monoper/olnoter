@@ -8,7 +8,7 @@ import {
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 import { SidebarTrigger } from "./ui/sidebar";
-import { NavLink, useNavigate } from "react-router";
+import { NavLink, useNavigate, useParams } from "react-router";
 import { Button } from "./ui/button";
 import { Api, type CreateNote } from "@/api/Api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -16,6 +16,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 export const NavMenu = () => {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const { noteId } = useParams();
   const { mutate, isPending } = useMutation({
     mutationFn: async (newPost: { title: string; body: string }) => {
       const api = new Api();
@@ -32,28 +33,67 @@ export const NavMenu = () => {
       navigate(`/${result}`);
     },
   });
+  const addChild = useMutation({
+    mutationFn: async (newPost: {
+      parentId: string;
+      title: string;
+      body: string;
+    }) => {
+      const api = new Api();
+      const response = await api.notes.createChildNote(newPost.parentId, {
+        title: newPost.title,
+        content: newPost.body,
+      });
+      if (!response.ok) throw new Error("Failed to create post");
+      return await response.text();
+    },
+    onSuccess: (result) => {
+      // Invalidate and refetch queries to update the UI
+      queryClient.invalidateQueries({ queryKey: ["notes"] });
+      navigate(`/${result}`);
+    },
+  });
   return (
     <NavigationMenu>
       <NavigationMenuList>
         <SidebarTrigger />
-        <NavigationMenuItem>
-          <NavigationMenuLink
-            render={
-              <Button
-                variant="outline"
-                onClick={() => {
-                  console.log("creating");
-                  mutate({
-                    title: "New Note",
-                    body: "# New Note",
-                  });
-                }}
-              />
-            }
-          >
-            New Item
-          </NavigationMenuLink>
-        </NavigationMenuItem>
+        {noteId && (
+          <NavigationMenuItem>
+            <NavigationMenuLink
+              render={
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    console.log("creating");
+                    addChild.mutate({
+                      parentId: noteId,
+                      title: "New Note",
+                      body: "# New Note",
+                    });
+                  }}
+                />
+              }
+            >
+              New Child Note
+            </NavigationMenuLink>
+          </NavigationMenuItem>
+        )}
+        <NavigationMenuLink
+          render={
+            <Button
+              variant="outline"
+              onClick={() => {
+                console.log("creating");
+                mutate({
+                  title: "New Note",
+                  body: "# New Note",
+                });
+              }}
+            />
+          }
+        >
+          New Item
+        </NavigationMenuLink>
       </NavigationMenuList>
     </NavigationMenu>
   );

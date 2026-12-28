@@ -3,21 +3,17 @@ import StarterKit from "@tiptap/starter-kit";
 import { Markdown } from "@tiptap/markdown";
 import "./note-page.css";
 import { useCallback, useState } from "react";
-import { debounce, first } from "lodash-es";
+import { debounce } from "lodash-es";
 import { useParams } from "react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Api } from "@/api/Api";
 import { GenericError } from "@/components/generic-error";
-import { NoteDoneIcon } from "@hugeicons/core-free-icons";
 
 export const NotePage = () => {
   const { noteId } = useParams();
-  if (!noteId) {
-    return <GenericError />;
-  }
 
-  const queryClient = useQueryClient();
   const query = useQuery({
+    enabled: !!noteId,
     queryKey: ["notes", noteId],
     queryFn: async () => {
       const api = new Api();
@@ -30,24 +26,10 @@ export const NotePage = () => {
     },
   });
 
-  const { mutate, isPending } = useMutation({
-    mutationFn: async (newPost: { title: string; body: string }) => {
-      const api = new Api();
-
-      const response = await api.notes.createNote({
-        title: newPost.title,
-        content: newPost.body,
-      });
-      if (!response.ok) throw new Error("Failed to create post");
-      return response.json();
-    },
-    onSuccess: () => {
-      // Invalidate and refetch queries to update the UI
-      queryClient.invalidateQueries({ queryKey: ["notes"] });
-    },
-  });
-
-  if (!query.isPending && (query.data == undefined || query.data === null)) {
+  if (
+    !noteId ||
+    (!query.isPending && (query.data == undefined || query.data === null))
+  ) {
     return <GenericError />;
   }
   console.log(query.data);
@@ -57,6 +39,7 @@ export const NotePage = () => {
   return (
     <Tiptap
       id={noteId}
+      key={noteId}
       title={query.data?.title ?? ""}
       content={query.data!.content}
     />
@@ -75,17 +58,14 @@ const Tiptap = ({ title, content, id }: TipTapProps) => {
   const { mutate, isPending } = useMutation({
     mutationFn: async (newPost: { title: string; body: string }) => {
       const api = new Api();
-
-      const response = await api.notes.updateNote(id, {
+      await api.notes.updateNote(id, {
         title: newPost.title,
         content: newPost.body,
       });
-      if (!response.ok) throw new Error("Failed to create post");
-      return response.json();
     },
     onSuccess: () => {
       // Invalidate and refetch queries to update the UI
-      queryClient.invalidateQueries({ queryKey: ["notes"] });
+      return queryClient.invalidateQueries({ queryKey: ["notes"] });
     },
   });
   const debouncedSave = useCallback(

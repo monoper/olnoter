@@ -31,6 +31,7 @@ export interface GetNoteResult {
 }
 
 export interface NoteListEntry {
+  child_notes: NoteListEntry[];
   /** @format uuid */
   id: string;
   title: string;
@@ -84,10 +85,8 @@ export interface ApiConfig<SecurityDataType = unknown> {
   customFetch?: typeof fetch;
 }
 
-export interface HttpResponse<
-  D extends unknown,
-  E extends unknown = unknown,
-> extends Response {
+export interface HttpResponse<D extends unknown, E extends unknown = unknown>
+  extends Response {
   data: D;
   error: E;
 }
@@ -320,10 +319,19 @@ export class Api<
      * @name GetNotes
      * @request GET:/notes
      */
-    getNotes: (params: RequestParams = {}) =>
+    getNotes: (
+      query?: {
+        /** @min 0 */
+        limit?: number | null;
+        /** @format uuid */
+        last_id?: string | null;
+      },
+      params: RequestParams = {},
+    ) =>
       this.request<NoteListEntry[], any>({
         path: `/notes`,
         method: "GET",
+        query: query,
         format: "json",
         ...params,
       }),
@@ -335,12 +343,11 @@ export class Api<
      * @request POST:/notes
      */
     createNote: (data: CreateNote, params: RequestParams = {}) =>
-      this.request<CreateNote, any>({
+      this.request<string, any>({
         path: `/notes`,
         method: "POST",
         body: data,
         type: ContentType.Json,
-        format: "json",
         ...params,
       }),
 
@@ -403,6 +410,25 @@ export class Api<
       this.request<void, any>({
         path: `/notes/${id}`,
         method: "PUT",
+        body: data,
+        type: ContentType.Json,
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @name CreateChildNote
+     * @request POST:/notes/{id}
+     */
+    createChildNote: (
+      id: string,
+      data: CreateNote,
+      params: RequestParams = {},
+    ) =>
+      this.request<string, any>({
+        path: `/notes/${id}`,
+        method: "POST",
         body: data,
         type: ContentType.Json,
         ...params,
