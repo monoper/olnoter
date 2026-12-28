@@ -94,3 +94,6 @@ pub async fn get_notes(
 
     Ok(Json(attach_nodes(None, &mut map)))
 }
+
+#[cfg(test)]
+mod tests;

@@ -52,3 +52,6 @@ pub async fn export_note(
     //return as file download
     Ok(StatusCode::ACCEPTED)
 }
+
+#[cfg(test)]
+mod tests;

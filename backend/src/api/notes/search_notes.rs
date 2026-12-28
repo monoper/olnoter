@@ -94,3 +94,6 @@ pub async fn search_notes(
     }
     Ok(Json(Vec::new()))
 }
+
+#[cfg(test)]
+mod tests;

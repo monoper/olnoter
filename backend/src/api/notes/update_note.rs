@@ -86,3 +86,6 @@ pub async fn update_note(
 
     Ok(StatusCode::ACCEPTED)
 }
+
+#[cfg(test)]
+mod tests;

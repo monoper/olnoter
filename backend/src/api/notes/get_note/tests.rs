@@ -14,79 +14,12 @@ use axum::{
     routing::get,
 };
 use serde_json::Value;
-use sqlx::{PgPool, postgres::PgPoolOptions};
-use testcontainers_modules::{
-    postgres::Postgres,
-    testcontainers::{
-        ContainerAsync, GenericBuildableImage, ImageExt,
-        core::BuildImageOptions,
-        runners::{AsyncBuilder, AsyncRunner},
-    },
-};
+use sqlx::PgPool;
 use tower::ServiceExt;
 use uuid::Uuid;
 
 use super::get_note;
-
-const IMAGE_NAME: &str = "olnoter-postgres";
-const IMAGE_TAG: &str = "test";
-
-/// Holds the container alongside the pool: dropping `TestDb` stops the container,
-/// so it must outlive every query in the test.
-struct TestDb {
-    _container: ContainerAsync<Postgres>,
-    pool: PgPool,
-}
-
-async fn setup_db() -> TestDb {
-    // Build the project's Postgres image once; later runs reuse the cached tag.
-    // The returned GenericImage is dropped: the Postgres module below gives us
-    // the right env vars and readiness check, we only need the image to exist.
-    let _ = GenericBuildableImage::new(IMAGE_NAME, IMAGE_TAG)
-        .with_dockerfile(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../.devcontainer/postgres.Dockerfile"
-        ))
-        .build_image_with(BuildImageOptions::new().with_skip_if_exists(true))
-        .await
-        .expect("failed to build test Postgres image");
-
-    // Reuse the Postgres module's env vars and readiness check, but swap in our image.
-    // pg_textsearch must be preloaded or `CREATE EXTENSION pg_textsearch` fails.
-    let container = Postgres::default()
-        .with_name(IMAGE_NAME)
-        .with_tag(IMAGE_TAG)
-        .with_cmd([
-            "postgres",
-            "-c",
-            "shared_preload_libraries=pg_textsearch",
-            "-c",
-            "fsync=off",
-        ])
-        .start()
-        .await
-        .expect("failed to start Postgres container");
-
-    let host = container.get_host().await.unwrap();
-    let port = container.get_host_port_ipv4(5432).await.unwrap();
-    let url = format!("postgres://postgres:postgres@{host}:{port}/postgres");
-
-    let pool = PgPoolOptions::new()
-        .max_connections(2)
-        .connect(&url)
-        .await
-        .expect("failed to connect to test database");
-
-    sqlx::migrate!("./migrations")
-        .run(&pool)
-        .await
-        .expect("migrations failed");
-
-    TestDb {
-        _container: container,
-        pool,
-    }
-}
+use crate::test_support::setup_db;
 
 fn app(pool: PgPool) -> Router {
     Router::new()

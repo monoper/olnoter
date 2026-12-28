@@ -22,6 +22,8 @@ use zip::result::ZipError;
 use crate::background_worker::embedding_worker;
 mod api;
 mod background_worker;
+#[cfg(test)]
+mod test_support;
 mod utils;
 
 #[derive(Clone)]

@@ -66,3 +66,6 @@ pub async fn create_child_note(
 
     Ok(new_id.to_string())
 }
+
+#[cfg(test)]
+mod tests;

@@ -64,3 +64,6 @@ pub async fn create_note(
 
     Ok(new_id.to_string())
 }
+
+#[cfg(test)]
+mod tests;

@@ -42,3 +42,6 @@ pub async fn delete_note(
 
     Ok(StatusCode::ACCEPTED)
 }
+
+#[cfg(test)]
+mod tests;

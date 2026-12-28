@@ -143,3 +143,6 @@ async fn insert_note<'a>(
 
     Ok(())
 }
+
+#[cfg(test)]
+mod tests;
