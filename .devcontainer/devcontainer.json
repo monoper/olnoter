@@ -4,6 +4,14 @@
   "service": "app",
   "workspaceFolder": "/workspaces",
 
+  // Gives the backend integration tests (testcontainers) their own Docker daemon.
+  // "moby": false installs Docker CE, as Moby packages aren't available for Debian trixie.
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {
+      "moby": false
+    }
+  },
+
   // Automatically install extensions when the container builds
   "customizations": {
     "vscode": {
