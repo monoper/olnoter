@@ -1,4 +1,5 @@
 mod bulk_import_notes;
+mod create_child_note;
 mod create_note;
 mod delete_note;
 mod export_note;
@@ -20,4 +21,5 @@ pub fn note_routes() -> OpenApiRouter<AppState> {
         .routes(routes!(delete_note::delete_note))
         .routes(routes!(bulk_import_notes::bulk_import_notes))
         .routes(routes!(export_note::export_note))
+        .routes(routes!(create_child_note::create_child_note))
 }

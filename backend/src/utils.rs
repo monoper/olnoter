@@ -2,11 +2,12 @@ use serde::{Deserialize, Serialize};
 use sha256::digest;
 use text_splitter::{ChunkConfig, TextSplitter};
 use tokenizers::Tokenizer;
+use utoipa::IntoParams;
 use uuid::Uuid;
 
 use crate::AppError;
 
-#[derive(Debug, Deserialize, Default)]
+#[derive(Debug, Deserialize, Default, IntoParams)]
 pub struct Pagination {
     pub limit: Option<usize>,
     pub last_id: Option<Uuid>,
