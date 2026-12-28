@@ -1,0 +1,54 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "WITH semantic_search AS (\n            SELECT id, ROW_NUMBER() OVER (ORDER BY embedding <=> $2) as rank\n            FROM note_chunks\n            WHERE embedding IS NOT NULL\n            ORDER BY embedding <=> $2\n            LIMIT 50\n        ),\n        bm25_search AS (\n            SELECT \n                id, \n                content,\n                -- pg_textsearch uses <@> where smaller/more negative is a better match\n                ROW_NUMBER() OVER (ORDER BY content <@> to_bm25query($1, 'idx_docs_bm25') ASC) AS rank\n            FROM note_chunks\n            ORDER BY content <@> to_bm25query($1, 'idx_docs_bm25') ASC\n            LIMIT 50\n        )\n        SELECT \n            c.id,\n            c.content,\n            -- Reciprocal Rank Fusion (RRF) Formula (k=60 smoothing constant)\n            COALESCE(1.0 / (60.0 + s.rank), 0.0) + COALESCE(1.0 / (60.0 + k.rank), 0.0) AS rrf_score\n        FROM note_chunks c\n        LEFT JOIN semantic_search s ON c.id = s.id\n        LEFT JOIN bm25_search k ON c.id = k.id\n        WHERE s.id IS NOT NULL OR k.id IS NOT NULL\n        ORDER BY rrf_score DESC\n        LIMIT $3;",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id",
+        "type_info": "Uuid",
+        "origin": {
+          "Table": {
+            "table": "note_chunks",
+            "name": "id"
+          }
+        }
+      },
+      {
+        "ordinal": 1,
+        "name": "content",
+        "type_info": "Text",
+        "origin": {
+          "Table": {
+            "table": "note_chunks",
+            "name": "content"
+          }
+        }
+      },
+      {
+        "ordinal": 2,
+        "name": "rrf_score",
+        "type_info": "Numeric",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Text",
+        {
+          "Custom": {
+            "name": "vector",
+            "kind": "Simple"
+          }
+        },
+        "Int8"
+      ]
+    },
+    "nullable": [
+      false,
+      false,
+      null
+    ]
+  },
+  "hash": "741ad40560eadc8311604360d301bc509cdbf3e63275b10f1f12ee8cdff43881"
+}

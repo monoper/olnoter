@@ -1,0 +1,15 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n            DELETE from note_chunks\n            WHERE note_id = $1\n            AND chunk_index >= $2;\n        ",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int4"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "96ce3697cad27c4c22f5d80b9193ea75f6f824aae1cf0babd5f25673748dc3ec"
+}

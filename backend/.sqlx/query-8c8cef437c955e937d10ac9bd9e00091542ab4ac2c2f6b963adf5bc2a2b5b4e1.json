@@ -1,0 +1,21 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "UPDATE note_chunks\n                        SET embedding = $1::vector\n                        WHERE id = $2\n                        AND content_hash = $3",
+  "describe": {
+    "columns": [],
+    "parameters": {
+      "Left": [
+        {
+          "Custom": {
+            "name": "vector",
+            "kind": "Simple"
+          }
+        },
+        "Uuid",
+        "Text"
+      ]
+    },
+    "nullable": []
+  },
+  "hash": "8c8cef437c955e937d10ac9bd9e00091542ab4ac2c2f6b963adf5bc2a2b5b4e1"
+}

@@ -1,0 +1,38 @@
+{
+  "db_name": "PostgreSQL",
+  "query": "\n        WITH RECURSIVE tree AS (\n            -- Anchor: root nodes\n            (\n                SELECT id, title, parent_note_id\n                FROM notes\n                WHERE parent_note_id IS NULL\n                AND (id > $1 OR $1 IS NULL)\n                ORDER BY id\n                LIMIT $2\n            )\n            \n            UNION ALL\n            \n            -- Recursive step: children\n            SELECT n.id, n.title, n.parent_note_id\n            FROM notes n\n            INNER JOIN tree t ON n.parent_note_id = t.id\n        )\n        SELECT id  AS \"id!\", title AS \"title!\", parent_note_id FROM tree\n        ORDER BY id\n        ",
+  "describe": {
+    "columns": [
+      {
+        "ordinal": 0,
+        "name": "id!",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 1,
+        "name": "title!",
+        "type_info": "Text",
+        "origin": "Expression"
+      },
+      {
+        "ordinal": 2,
+        "name": "parent_note_id",
+        "type_info": "Uuid",
+        "origin": "Expression"
+      }
+    ],
+    "parameters": {
+      "Left": [
+        "Uuid",
+        "Int8"
+      ]
+    },
+    "nullable": [
+      null,
+      null,
+      null
+    ]
+  },
+  "hash": "16664df6af65461376713d69b5d818b3c72abf85a371c692245d4c7e6df77202"
+}
