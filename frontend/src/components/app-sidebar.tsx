@@ -16,9 +16,7 @@ import {
   SidebarMenuSubButton,
   SidebarMenuSubItem,
 } from "@/components/ui/sidebar";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { PlusSignIcon } from "@hugeicons/core-free-icons";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router";
 import {
   Collapsible,
@@ -64,9 +62,10 @@ export const ChildNoteGroup = ({
   idx: number;
 }) => {
   let navigate = useNavigate();
+  console.log(entry);
   return (
     <SidebarMenuItem>
-      <Collapsible defaultOpen className="group/collapsible">
+      <Collapsible className="group/collapsible">
         <CollapsibleTrigger
           render={
             <SidebarMenuButton
@@ -77,23 +76,39 @@ export const ChildNoteGroup = ({
             </SidebarMenuButton>
           }
         />
-        <CollapsibleContent>
-          <SidebarMenuSub>
-            <SidebarMenuSubItem>
-              <SidebarMenuSubButton>test</SidebarMenuSubButton>
-            </SidebarMenuSubItem>
-            <SidebarMenuSubItem>
-              <SidebarMenuSubButton>test</SidebarMenuSubButton>
-            </SidebarMenuSubItem>
-            <SidebarMenuSubItem>
-              <SidebarMenuSubButton>test</SidebarMenuSubButton>
-            </SidebarMenuSubItem>
-            <SidebarMenuSubItem>
-              <SidebarMenuSubButton>test</SidebarMenuSubButton>
-            </SidebarMenuSubItem>
-          </SidebarMenuSub>
-        </CollapsibleContent>
+        {entry.child_notes && entry.child_notes.length > 0 && (
+          <CollapsibleContent>
+            {entry.child_notes.map((v) => (
+              <SubMenuChild entry={v} />
+            ))}
+          </CollapsibleContent>
+        )}
       </Collapsible>
     </SidebarMenuItem>
+  );
+};
+const SubMenuChild = ({ entry }: { entry: NoteListEntry }) => {
+  let navigate = useNavigate();
+  return (
+    <SidebarMenuSub>
+      <SidebarMenuSubItem>
+        <Collapsible className="group/collapsible">
+          <CollapsibleTrigger
+            render={
+              <SidebarMenuSubButton onClick={() => navigate(`/${entry.id}`)}>
+                {entry.title}
+              </SidebarMenuSubButton>
+            }
+          />
+          {entry.child_notes && entry.child_notes.length > 0 && (
+            <CollapsibleContent>
+              {entry.child_notes.map((v) => (
+                <SubMenuChild entry={v} />
+              ))}
+            </CollapsibleContent>
+          )}
+        </Collapsible>
+      </SidebarMenuSubItem>
+    </SidebarMenuSub>
   );
 };
