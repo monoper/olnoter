@@ -3,6 +3,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/app-sidebar";
 import { Outlet, useParams } from "react-router";
 import { NavMenu } from "./components/app-menubar";
+import { NoteContextMenu } from "./components/app-context-menu";
 
 export const App = () => {
   const { noteId } = useParams();

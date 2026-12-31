@@ -64,7 +64,6 @@ export const NavMenu = () => {
                 <Button
                   variant="outline"
                   onClick={() => {
-                    console.log("creating");
                     addChild.mutate({
                       parentId: noteId,
                       title: "New Note",
@@ -83,7 +82,6 @@ export const NavMenu = () => {
             <Button
               variant="outline"
               onClick={() => {
-                console.log("creating");
                 mutate({
                   title: "New Note",
                   body: "# New Note",

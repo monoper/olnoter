@@ -4,9 +4,7 @@ import {
   SidebarContent,
   SidebarFooter,
   SidebarGroup,
-  SidebarGroupAction,
   SidebarGroupContent,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarMenu,
   SidebarMenuAction,
@@ -23,7 +21,9 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-
+import { ChevronDownIcon, ChevronLeftIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { useState } from "react";
 export function AppSidebar() {
   // Queries
   const query = useQuery({
@@ -54,6 +54,14 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
+
+const DropdownChevron = ({ open }: { open: boolean }) =>
+  open ? (
+    <HugeiconsIcon icon={ChevronDownIcon} size={18} strokeWidth={1.5} />
+  ) : (
+    <HugeiconsIcon icon={ChevronLeftIcon} size={18} strokeWidth={1.5} />
+  );
+
 export const ChildNoteGroup = ({
   entry,
   idx,
@@ -62,18 +70,34 @@ export const ChildNoteGroup = ({
   idx: number;
 }) => {
   let navigate = useNavigate();
+  const [open, setOpen] = useState(false);
   console.log(entry);
   return (
     <SidebarMenuItem>
-      <Collapsible className="group/collapsible">
+      <Collapsible
+        open={open}
+        onOpenChange={setOpen}
+        className="group/collapsible"
+      >
+        <SidebarMenuButton
+          key={idx}
+          onClick={() => {
+            if (!open) {
+              setOpen(true);
+            }
+            navigate(`/${entry.id}`);
+          }}
+        >
+          <span>{entry.title}</span>
+        </SidebarMenuButton>
         <CollapsibleTrigger
           render={
-            <SidebarMenuButton
-              key={idx}
-              onClick={() => navigate(`/${entry.id}`)}
-            >
-              <span>{entry.title}</span>
-            </SidebarMenuButton>
+            <SidebarMenuAction>
+              {entry.child_notes && entry.child_notes.length > 0 ? (
+                <DropdownChevron open={open} />
+              ) : null}{" "}
+              <span className="sr-only">Add Project</span>
+            </SidebarMenuAction>
           }
         />
         {entry.child_notes && entry.child_notes.length > 0 && (
@@ -89,15 +113,33 @@ export const ChildNoteGroup = ({
 };
 const SubMenuChild = ({ entry }: { entry: NoteListEntry }) => {
   let navigate = useNavigate();
+  const [open, setOpen] = useState(false);
   return (
     <SidebarMenuSub>
       <SidebarMenuSubItem>
-        <Collapsible className="group/collapsible">
+        <Collapsible
+          open={open}
+          onOpenChange={setOpen}
+          className="group/collapsible"
+        >
+          <SidebarMenuSubButton
+            onClick={() => {
+              if (!open) {
+                setOpen(true);
+              }
+              navigate(`/${entry.id}`);
+            }}
+          >
+            {entry.title}
+          </SidebarMenuSubButton>
           <CollapsibleTrigger
             render={
-              <SidebarMenuSubButton onClick={() => navigate(`/${entry.id}`)}>
-                {entry.title}
-              </SidebarMenuSubButton>
+              <SidebarMenuAction>
+                {entry.child_notes && entry.child_notes.length > 0 ? (
+                  <DropdownChevron open={open} />
+                ) : null}{" "}
+                <span className="sr-only">Add Project</span>
+              </SidebarMenuAction>
             }
           />
           {entry.child_notes && entry.child_notes.length > 0 && (
