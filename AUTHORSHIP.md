@@ -42,7 +42,13 @@ The child note endpoint and later changes to these files are listed below.
 | `backend/src/api/notes/create_child_note.rs`, `backend/src/api/notes.rs` | Child note endpoint and route | monoper |
 | `backend/migrations/20261219111155_create_directories.sql` | All | monoper |
 | `backend/Cargo.toml`, `backend/Cargo.lock` | `backtrace-on-stack-overflow` | monoper |
-| `frontend/src/components/`, `frontend/src/pages/` | All changes | monoper |
+| `frontend/src/components/`, `frontend/src/pages/` | All changes, except those below | monoper |
+| `frontend/src/components/generic-error.tsx` | Styled error page | Claude |
+| `frontend/src/components/file-dropzone.tsx` | All | Claude |
+| `frontend/src/pages/bulk-upload.tsx` | All except the original attachment markup | Claude |
+| `frontend/src/lib/note-drafts.ts` | All | Claude |
+| `frontend/src/pages/note-page.tsx` | `GenericError` props and retry, updating the cache on save, syncing between tabs, draft recovery | Claude |
+| `frontend/src/pages/note-page.tsx` | Title regex, saving on page hide, `keepalive` | monoper, from Claude's suggestion |
 | `.github/workflows/backend-tests.yml` | All | Claude |
 | `.devcontainer/postgres.Dockerfile` | amd64 support | Claude |
 | `.devcontainer/devcontainer.json` | Docker-in-Docker | Claude |

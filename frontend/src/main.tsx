@@ -6,6 +6,7 @@ import App from "./App";
 import { NotePage } from "./pages/note-page";
 import { Home } from "./pages/home";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { BulkUploadPage } from "./pages/bulk-upload";
 
 const root = document.getElementById("root");
 
@@ -18,6 +19,7 @@ ReactDOM.createRoot(root).render(
         <Route element={<App />}>
           <Route index element={<Home />} />
           <Route path=":noteId" element={<NotePage />} />
+          <Route path="/bulk-upload" element={<BulkUploadPage />} />
         </Route>
       </Routes>
     </BrowserRouter>

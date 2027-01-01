@@ -8,7 +8,7 @@ import {
   navigationMenuTriggerStyle,
 } from "@/components/ui/navigation-menu";
 import { SidebarTrigger } from "./ui/sidebar";
-import { NavLink, useNavigate, useParams } from "react-router";
+import { Link, NavLink, useNavigate, useParams } from "react-router";
 import { Button } from "./ui/button";
 import { Api, type CreateNote } from "@/api/Api";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -90,8 +90,19 @@ export const NavMenu = () => {
             />
           }
         >
-          New Item
+          New Note
         </NavigationMenuLink>
+        <NavigationMenuLink
+          render={
+            <Link
+              to={{
+                pathname: "/bulk-upload",
+              }}
+            >
+              Upload
+            </Link>
+          }
+        ></NavigationMenuLink>
       </NavigationMenuList>
     </NavigationMenu>
   );
